@@ -1,60 +1,58 @@
 # english-quiz-api
 
-**Quiz Infra** — service hạ tầng quản lý quiz tiếng Anh qua HTTP: sinh câu hỏi bằng LLM, question pool (pre-generate), config runtime, topic, cron tracking. **Không** quản lý end-user (không profile/streak/resources người chơi) và **không** có Discord bot hay canvas rendering.
+**Quiz infrastructure for English learning.** An HTTP service that generates quiz content with LLMs, stores it ahead of time and serves it to any client that holds an API key.
 
-## Stack
+## Overview
 
-Bun · TypeScript · ElysiaJS · Drizzle (PostgreSQL) · IORedis · BullMQ · OpenRouter · Zod · Winston
+Calling an LLM every time a learner asks for a question is slow, costs money on each request and sometimes returns broken output. This service does the generation in the background, validates the result and keeps it in PostgreSQL, so serving a question is a database read.
 
-## Yêu cầu
+It owns the content: questions, reading passages, topics, runtime configuration and generation costs. It does not manage learners. Profiles, streaks, scores and the chat or app interface belong to the clients.
 
-- Bun
-- PostgreSQL
-- Redis
-- OpenRouter API key
+## Highlights
 
-## Cài đặt & chạy
+- **Pre-generated question pool.** Questions are grouped by CEFR level (A1 to B2), topic and quiz type, and refilled on a schedule, on demand or in bulk.
+- **11 quiz types.** Vocabulary, fill in the blank, phrase, conversation, description, synonym, slang, odd one out, paragraph, idiom and collocation.
+- **Structured, validated output.** Every LLM response must match a Zod schema before it is stored.
+- **AI review with human approval.** A model solves and audits a question, proposes a fix, and an admin decides whether it replaces the original.
+- **Sibling questions.** New variants test the same word or idiom in a fresh context.
+- **Reading comprehension.** Short daily or academic passages, with question types chosen by CEFR level.
+- **Beginner mode.** Separate content up to B1, with at most four answer options.
+- **Multi-tenant access.** Each client has its own API key and an allow-list of topics and quiz types.
+- **Runtime configuration.** Pool sizes, quiz distribution, job flags and schedules change without a restart.
+- **Model routing and cost tracking.** Models and providers are managed per generation context, and batch generation runs record tokens and USD cost.
 
-```bash
-bun install
-cp .env.example .env.local          # điền DATABASE_URL, REDIS_URL, OPENROUTER_API_KEY
-bun run db:generate                 # tạo migration từ schema
-bun run db:push                     # (hoặc db:migrate) apply schema vào DB
-bun run db:seed:ai-models           # seed danh sách model active
-bun run dev                         # chạy dev (watch)
-```
+## Tech stack
 
-Production: `bun run start` (Docker: `bun run docker:build` + `docker:run`; entrypoint tự chạy migrate khi `NODE_ENV=production`).
+![Tech stack: Bun, TypeScript, Docker, ElysiaJS, Zod, Better Auth, Resend, PostgreSQL, Drizzle ORM, Redis, OpenRouter, BullMQ, Winston](docs/diagrams/tech-stack.svg)
 
-## Thứ tự khởi động (src/index.ts)
+## Architecture
 
-1. `ensureEnglishConfigSeeded()` — seed + load config snapshot vào memory
-2. `startCron()` — init BullMQ jobs (question-gen, pool-refill, manual-fill)
-3. `startApi()` — Elysia listen (mặc định port 3220)
+A single Bun process serves the HTTP API and runs the background workers. Both use the same domain services.
 
-## API
+![System architecture](docs/diagrams/architecture.svg)
 
-- OpenAPI docs: `GET /openapi`
-- Queue dashboard (Bull Board): `GET /queues`
-- Health: `GET /health`
+## Key flows
 
-Nhóm endpoint chính (prefix `/english`):
+### Serving a question
 
-| Method   | Path                              | Mô tả                                                         |
-| -------- | --------------------------------- | ------------------------------------------------------------- |
-| GET      | `/quiz-types`                     | Danh sách quiz type                                           |
-| POST     | `/generate/:quizType`             | Sinh 1 câu hỏi on-demand (vocab, fillblank, phrase, ...)      |
-| POST     | `/generate-reading`               | Sinh câu hỏi reading (loại đặc biệt, ngoài pool)              |
-| GET      | `/pool/pop`                       | Lấy 1 câu **random** từ pool theo bucket (không xóa/đánh dấu) |
-| GET      | `/pool/count`                     | Đếm câu trong bucket                                          |
-| POST     | `/pool/fill`                      | Trigger refill pool (enqueue BullMQ)                          |
-| GET      | `/config`                         | Config snapshot hiện tại                                      |
-| GET      | `/config/records`                 | Danh sách config records (admin)                              |
-| PATCH    | `/config/:recordKey`              | Cập nhật 1 config                                             |
-| POST     | `/config/:recordKey/reset`        | Reset config về default                                       |
-| GET/POST | `/topics`                         | Danh sách / tạo topic                                         |
-| GET      | `/cron/runs`, `/cron/runs/:runId` | Theo dõi các lần generate                                     |
+The request is authenticated, checked against the tenant's grants and answered with a random question from the pool. Serving never calls an LLM, and clients can pass the ids they have already seen to avoid repeats.
 
-## Docs
+![Sequence of serving a question](docs/diagrams/serving-sequence.svg)
 
-Xem `docs/` — `question-pool.md`, `english-config.md`, `generate-question-common-rule.md` (port từ bot gốc; phần Discord/canvas đã bỏ).
+### Refilling the pool
+
+Three triggers share one path. Scheduled runs work within a budget and start with the buckets that are furthest below target.
+
+![Question pool refill flow](docs/diagrams/pool-refill.svg)
+
+### AI review with human approval
+
+The reviewing model is told to solve the question from the learner's view first and then compare it with the answer key, to catch ambiguous or wrong answers. Nothing in the pool changes until an admin approves.
+
+![Review lifecycle](docs/diagrams/review-lifecycle.svg)
+
+### Reading comprehension pipeline
+
+Each question gets its own prompt and LLM call. A passage receives a complete set of questions or none at all.
+
+![Reading comprehension pipeline](docs/diagrams/reading-pipeline.svg)

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI review with human approval</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Geist', system-ui, sans-serif; background: #f5f5f5; color: #2d3142; padding: 3rem 2rem; }
+.frame { max-width: 1200px; margin: 0 auto; }
+.diagram-container { width: 100%; overflow-x: auto; }
+h1 { font-family: 'Instrument Serif', 'Noto Serif', serif; font-size: 2rem; font-weight: 400; margin-bottom: 1.5rem; }
+svg { width: 100%; min-width: 960px; display: block; }
+@media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+</style>
+</head>
+<body>
+<div class="frame">
+<h1>AI review with human approval</h1>
+<div class="diagram-container">
+<svg viewBox="0 0 960 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="review-lifecycle-title review-lifecycle-desc">
+<title id="review-lifecycle-title">AI review with human approval</title>
+<desc id="review-lifecycle-desc">An AI review ends as pending or failed, and an admin approves or rejects each pending review.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker><marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker><marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker></defs>
+<rect width="100%" height="100%" fill="#f5f5f5"/>
+<path d="M48,200 H96" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M256,200 H360" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M176,228 V324 Q176,332 184,332 H360" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M520,188 H592 Q600,188 600,180 V108 Q600,100 608,100 H680" fill="none" stroke="#bf4520" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+<path d="M520,212 H592 Q600,212 600,220 V292 Q600,300 608,300 H680" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="286" y="181" width="44" height="12" rx="2" fill="#f5f5f5"/><text x="308" y="190" fill="#5a6580" font-size="8" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">RESULT</text>
+<rect x="238" y="313" width="60" height="12" rx="2" fill="#f5f5f5"/><text x="268" y="322" fill="#5a6580" font-size="8" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LLM ERROR</text>
+<rect x="616" y="81" width="48" height="12" rx="2" fill="#f5f5f5"/><text x="640" y="90" fill="#5a6580" font-size="8" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">APPROVE</text>
+<rect x="618" y="281" width="44" height="12" rx="2" fill="#f5f5f5"/><text x="640" y="290" fill="#5a6580" font-size="8" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">REJECT</text>
+<circle cx="42" cy="200" r="6" fill="#2d3142"/>
+<rect x="96" y="172" width="160" height="56" rx="6" fill="#f5f5f5"/><rect x="96" y="172" width="160" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text x="176" y="198" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Reviewing</text><text x="176" y="215" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">LLM solves + audits</text>
+<rect x="360" y="172" width="160" height="56" rx="6" fill="#f5f5f5"/><rect x="360" y="172" width="160" height="56" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/><text x="440" y="198" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Pending</text><text x="440" y="215" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">score · issues · diff</text>
+<rect x="680" y="72" width="200" height="56" rx="6" fill="#f5f5f5"/><rect x="680" y="72" width="200" height="56" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/><text x="780" y="98" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Approved</text><text x="780" y="115" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">pool item overwritten</text>
+<rect x="680" y="272" width="200" height="56" rx="6" fill="#f5f5f5"/><rect x="680" y="272" width="200" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text x="780" y="298" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Rejected</text><text x="780" y="315" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">pool item unchanged</text>
+<rect x="360" y="304" width="160" height="56" rx="6" fill="#f5f5f5"/><rect x="360" y="304" width="160" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/><text x="440" y="330" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Failed</text><text x="440" y="347" fill="#4f5d75" font-size="9" font-weight="400" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">error kept on row</text>
+<svg x="104" y="193" width="14" height="14" viewBox="0 0 512 512" fill="#111111" stroke="#111111" aria-hidden="true">
+  <g clip-path="url(#l24-clip0_205_3)">
+    <path
+      d="M3 248.945C18 248.945 76 236 106 219C136 202 136 202 198 158C276.497 102.293 332 120.945 423 120.945"
+      stroke-width="90"
+    />
+    <path d="M511 121.5L357.25 210.268L357.25 32.7324L511 121.5Z" />
+    <path
+      d="M0 249C15 249 73 261.945 103 278.945C133 295.945 133 295.945 195 339.945C273.497 395.652 329 377 420 377"
+      stroke-width="90"
+    />
+    <path d="M508 376.445L354.25 287.678L354.25 465.213L508 376.445Z" />
+  </g>
+</svg>
+</svg>
+</div>
+</div>
+</body>
+</html>
